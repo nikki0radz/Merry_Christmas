@@ -34,7 +34,7 @@ export function validCard(c:any) {
   if(i.font&&(typeof i.font!=='string'||i.font.length>80||!/^[a-zA-Z0-9 -]+$/.test(i.font)))return false;
   if(i.wordStyle&&!['plain','rainbow','neon','outline','retro','comic','chrome','shadow','sticker','gold','foil-silver','foil-gold','foil-pink','pop-art','halftone','holographic','cut-paper','candy'].includes(i.wordStyle))return false;
   if(i.type==='button'){
-   if(!effects.includes(i.effect)||!['glass','gloss','neon','metal','soft'].includes(i.buttonStyle)||!['circle','round','hexagon','heart'].includes(i.buttonShape)||!Number.isInteger(i.iconVariant)||!bounded(i.iconVariant,0,4))return false;
+   if(!effects.includes(i.effect)||!['glass','gloss','neon','metal','soft','bubble','disco','pearl','arcade','marquee','wax','jelly','comic','ticket','cloud'].includes(i.buttonStyle)||!['circle','round','hexagon','heart','scallop','star','ticket','cloud'].includes(i.buttonShape)||!Number.isInteger(i.iconVariant)||!bounded(i.iconVariant,0,4))return false;
    const o=i.effectOptions;if(!o||!['button','bottom-left','bottom-right','bottom-both','top-left','top-right','top-both','all','bottom','top'].includes(o.origin)||!bounded(o.amount,5,200)||!bounded(o.size,.3,3)||!bounded(o.speed,.2,3)||!Array.isArray(o.colors)||!o.colors.length||o.colors.length>8||!o.colors.every(colour))return false;
   }
   if(i.photoZoom!==undefined&&!bounded(i.photoZoom,1,4))return false;

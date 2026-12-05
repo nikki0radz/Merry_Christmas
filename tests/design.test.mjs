@@ -40,3 +40,19 @@ test('foil and artistic lettering stays editable and renders in the recipient sc
 test('opening actions are interactive only in recipient mode',()=>{
  const intro=ensurePresentPage(sample());assert.match(renderScene(intro),/data-open-present tabindex="0" role="button"/);assert.doesNotMatch(renderScene(intro,true),/data-open-present/);
 });
+import {BUTTON_PRESETS,buttonPreset} from '../public/design-core.js';
+test('button presets combine shapes and finishes without replacing effect settings',()=>{
+ const button=makeButton('snow'),output=structuredClone(button.effectOptions),id=button.id;for(const p of BUTTON_PRESETS){Object.assign(button,buttonPreset(p.id));assert.equal(button.effect,'snow');assert.equal(button.id,id);assert.deepEqual(button.effectOptions,output);assert.equal(button.buttonStyle,p.buttonStyle);assert.equal(button.buttonShape,p.buttonShape);}assert.ok(BUTTON_PRESETS.length>=18);
+});
+test('page steps support additional future screens and stop at either end',()=>{
+ const editor=Object.create(MobileEditor.prototype),pages=[{id:'present'},{id:'message'},{id:'celebration'},{id:'ending'}];Object.defineProperty(editor,'pages',{value:pages});editor.page='present';editor.switchPage=page=>{editor.page=page;};editor.stepPage(-1);assert.equal(editor.page,'present');for(const id of ['message','celebration','ending']){editor.stepPage(1);assert.equal(editor.page,id);}editor.stepPage(1);assert.equal(editor.page,'ending');editor.stepPage(-1);assert.equal(editor.page,'celebration');
+});
+test('fit layout shows neighbouring laptop pages but preserves a full-width phone canvas',()=>{
+ const editor=Object.create(MobileEditor.prototype);editor.design=sample();ensurePresentPage(editor.design);editor.updateView=()=>{};editor.viewport={clientWidth:1280,clientHeight:800};editor.fit();assert.equal(editor.spreadMode,true);assert.ok(2*WIDTH*editor.baseScale+editor.pageGap<=1280);editor.viewport={clientWidth:390,clientHeight:650};editor.fit();assert.equal(editor.spreadMode,false);assert.ok(WIDTH*editor.baseScale<=390);assert.ok(WIDTH*editor.baseScale>250);
+});
+test('a sideways gesture changes pages without changing the design',()=>{
+ const listeners=new Map(),editor=Object.create(MobileEditor.prototype),c=sample();editor.design=c;editor.page='celebration';editor.ids=new Set();editor.zoom=1;editor.pan={x:0,y:0};editor.pointers=new Map();editor.choose=()=>{};editor.drawGuides=()=>{};editor.stepPage=direction=>{editor.direction=direction;};editor.viewport={addEventListener:(name,fn)=>listeners.set(name,fn),setPointerCapture(){}};editor.stage={getBoundingClientRect:()=>({left:0,top:0,width:400,height:680})};
+ const event=(type,x,y=100)=>({type,pointerId:1,clientX:x,clientY:y,pointerType:'touch',target:{closest:()=>null},preventDefault(){}}),before=structuredClone(c);
+ editor.bindGestures();listeners.get('pointerdown')(event('pointerdown',220));listeners.get('pointermove')(event('pointermove',80));listeners.get('pointerup')(event('pointerup',80));assert.equal(editor.direction,1);assert.deepEqual(c,before);
+ editor.direction=undefined;listeners.get('pointerdown')(event('pointerdown',220));listeners.get('pointermove')(event('pointermove',80));listeners.get('pointercancel')(event('pointercancel',80));assert.equal(editor.direction,undefined);
+});

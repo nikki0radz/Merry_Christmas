@@ -10,6 +10,29 @@ export function textPreset(style){const p=TEXT_PRESETS.find(p=>p.style===style);
 export const SHAPES=['round','rectangle','oval','circle','ticket','scallop','cloud','speech','thought','heart','star','burst','hexagon','arch','diamond','ribbon'];
 export const FRAME_SHAPES=['circle','round','rectangle','heart','star','hexagon','arch','diamond'];
 export const BORDER_STYLES=['solid','dashed','dotted','double','glow'];
+export const BUTTON_PRESETS=[
+ {id:'glass',label:'Glass orb',buttonStyle:'glass',buttonShape:'circle',fill:'#9573a4',borderColor:'#e6c4ef',color:'#fff0fa'},
+ {id:'gloss',label:'Glossy cherry',buttonStyle:'gloss',buttonShape:'circle',fill:'#c56791',borderColor:'#f9c3dc',color:'#fff4fc'},
+ {id:'neon',label:'Neon ring',buttonStyle:'neon',buttonShape:'circle',fill:'#7d547e',borderColor:'#e8a6eb',color:'#f6d7f7'},
+ {id:'metal',label:'Golden chrome',buttonStyle:'metal',buttonShape:'circle',fill:'#d2b472',borderColor:'#fff0bf',color:'#50384b'},
+ {id:'soft',label:'Soft pebble',buttonStyle:'soft',buttonShape:'circle',fill:'#c9b6e1',borderColor:'#ede1ff',color:'#50385e'},
+ {id:'bubble',label:'Iridescent bubble',buttonStyle:'bubble',buttonShape:'circle',fill:'#a3dcea',borderColor:'#d8eaff',color:'#f5e8ff'},
+ {id:'disco',label:'Disco mirror',buttonStyle:'disco',buttonShape:'circle',fill:'#a98fbd',borderColor:'#e5d6f3',color:'#ffffff'},
+ {id:'pearl',label:'Pearl',buttonStyle:'pearl',buttonShape:'circle',fill:'#eed4e1',borderColor:'#fff3f2',color:'#754361'},
+ {id:'arcade',label:'Arcade switch',buttonStyle:'arcade',buttonShape:'round',fill:'#a77be2',borderColor:'#e2c0ff',color:'#fff2ff'},
+ {id:'marquee',label:'Showtime lights',buttonStyle:'marquee',buttonShape:'round',fill:'#7a4060',borderColor:'#ffe8a3',color:'#ffefbd'},
+ {id:'wax',label:'Wax seal',buttonStyle:'wax',buttonShape:'scallop',fill:'#af4267',borderColor:'#eeb3c6',color:'#ffe0e9'},
+ {id:'jelly',label:'Jelly heart',buttonStyle:'jelly',buttonShape:'heart',fill:'#e184b7',borderColor:'#ffd2ec',color:'#fff0fa'},
+ {id:'comic',label:'Pop-art star',buttonStyle:'comic',buttonShape:'star',fill:'#f5cf57',borderColor:'#4d275f',color:'#4d275f'},
+ {id:'ticket',label:'Golden ticket',buttonStyle:'ticket',buttonShape:'ticket',fill:'#e0ba75',borderColor:'#fff0bd',color:'#694460'},
+ {id:'cloud',label:'Cloud puff',buttonStyle:'cloud',buttonShape:'cloud',fill:'#c4dce8',borderColor:'#f5efff',color:'#5b527d'},
+ {id:'neon-heart',label:'Neon heart',buttonStyle:'neon',buttonShape:'heart',fill:'#ab5d93',borderColor:'#ff91d2',color:'#ffc9ea'},
+ {id:'bubble-hex',label:'Crystal hexagon',buttonStyle:'bubble',buttonShape:'hexagon',fill:'#a8d7d8',borderColor:'#baf6ef',color:'#e6fffa'},
+ {id:'soft-square',label:'Mint cushion',buttonStyle:'soft',buttonShape:'round',fill:'#b3d7ca',borderColor:'#ddf9eb',color:'#385d58'}
+];
+export const BUTTON_STYLES=[...new Set(BUTTON_PRESETS.map(p=>p.buttonStyle))];
+export const BUTTON_SHAPES=['circle','round','hexagon','heart','scallop','star','ticket','cloud'];
+export function buttonPreset(id){const preset=BUTTON_PRESETS.find(p=>p.id===id);if(!preset)return null;const {id:ignored,label,...style}=preset;return {...style,buttonPreset:id};}
 export const EFFECTS=['confetti','fireworks','sparkles','balloons','bubbles','glitter','streamers','snow','music'];
 export const ORIGINS=['button','bottom-left','bottom-right','bottom-both','top-left','top-right','top-both','all','bottom','top'];
 export const OVERLAYS=['none','disco','glow','sparkles','snow','bubbles','glitter','pulse'];

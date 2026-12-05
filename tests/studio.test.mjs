@@ -35,3 +35,6 @@ test('custom opening pages and artistic lettering save and share without private
 test('rejects malformed, recursive or unsafe opening pages',()=>{
  const card=structuredClone(design);core.ensurePresentPage(card);for(const modify of [c=>c.intro.items[0].src='javascript:alert(1)',c=>c.intro.items[0].wordStyle='made-up',c=>c.intro.items[2].action='javascript:alert(1)',c=>c.intro.intro={},c=>c.intro.bg='not-a-colour']){const bad=structuredClone(card);modify(bad);assert.equal(lib.validCard(bad),false);}for(const p of core.TEXT_PRESETS){const valid=structuredClone(card);Object.assign(valid.intro.items[0],core.textPreset(p.style));assert.equal(lib.validCard(valid),true);}
 });
+test('every combined button design survives saving and individual sharing',async()=>{
+ owner();const card={...structuredClone(design),id:'all-button-styles',items:core.BUTTON_PRESETS.map(p=>core.makeButton('fireworks',core.buttonPreset(p.id)))};assert.equal(lib.validCard(card),true);assert.equal((await routes.POST(req('save',{card}),ctx('save'))).status,200);const {token}=await(await routes.POST(req('share',{card}),ctx('share'))).json();user=null;const shared=await(await routes.GET(new Request('https://test.local'),ctx('gift/'+token))).json();assert.deepEqual(shared.items.map(i=>[i.buttonStyle,i.buttonShape]),card.items.map(i=>[i.buttonStyle,i.buttonShape]));
+});
