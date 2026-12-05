@@ -1,9 +1,10 @@
+import {ScenePlayer} from './scene-player.js';
 import {startSceneMotion} from './item-motion.js';
 import {MobileEditor} from './mobile-editor.js';
-import {ASSETS,FONTS,normalizeDesign,ensurePresentPage,registerAssets} from './design-core.js';
+import {ASSETS,FONTS,normalizeDesign,ensurePresentPage,editablePages,registerAssets} from './design-core.js';
 import {renderScene,renderItem,placeDesignItems,stickerHTML} from './design-render.js';
 import {createCelebrationEffects} from './celebration-effects.js';
-let motionStops=[];
+let motionStops=[],scenePlayer=null;
 let mobileEditor=null,editorPage='celebration',introFx=null;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const app=$('#app'),modal=$('#modal'),params=new URLSearchParams(location.search),copy=o=>structuredClone(o);
@@ -38,9 +39,9 @@ function assetHTML(i){return stickerHTML(i);}
 function itemHTML(i,interactive=false){return renderItem(i,interactive);}
 function sceneHTML(c,interactive=false){return renderScene(c,interactive);}
 function placeItems(root,c){placeDesignItems(root,c);}
-function stopScene(){motionStops.forEach(stop=>stop());motionStops=[];introFx?.stop();introFx=null;mobileEditor?.destroy();mobileEditor=null;fx?.stop();fx=null;if(audio){audio.pause();audio=null;}resizeObserver?.disconnect();}
+function stopScene(){scenePlayer?.destroy();scenePlayer=null;motionStops.forEach(stop=>stop());motionStops=[];introFx?.stop();introFx=null;mobileEditor?.destroy();mobileEditor=null;fx?.stop();fx=null;if(audio){audio.pause();audio=null;}resizeObserver?.disconnect();}
 function fitFrames(){resizeObserver?.disconnect();resizeObserver=new ResizeObserver(entries=>{for(const e of entries)e.target.style.setProperty('--scene-scale',e.contentRect.width/400)});$$('.scene-frame').forEach(n=>resizeObserver.observe(n));}
-function renderLibrary(){stopScene();card=null;editing=false;guestMode=false;selected=null;app.innerHTML=`<div class="shell"><header class="topbar"><a href="#" class="brand"><b>✦</b> little ta-da</a><span class="private">♧ <span class="long">Nicole’s </span>private studio</span></header><div class="sectionbar"><h2>Your collection</h2><button id="new-card" class="primary">＋ Create</button></div><div class="library-grid">${cards.map(c=>`<article class="library-card"><div class="miniature" data-preview="${esc(c.id)}" role="button" tabindex="0" aria-label="Preview ${esc(c.title)}">${sceneHTML(c)}</div><div class="card-info"><p class="meta">${c.gift?'A present, then a party':'Straight into the celebration'} · ${c.links?.length?'Shared':'Ready to personalise'}</p><h3>${esc(c.title)}</h3><div class="card-actions"><button class="primary" data-edit="${esc(c.id)}">Make it yours</button><button data-send="${esc(c.id)}">Share</button><button class="more" data-more="${esc(c.id)}" aria-label="More options for ${esc(c.title)}">⋯</button></div></div></article>`).join('')}</div></div>`;
+function renderLibrary(){stopScene();card=null;editing=false;guestMode=false;selected=null;app.innerHTML=`<div class="shell"><header class="topbar"><a href="#" class="brand"><b>✦</b> little ta-da</a><span class="private">♧ <span class="long">Nicole’s </span>private studio</span></header><div class="sectionbar"><h2>Your collection</h2><button id="new-card" class="primary">＋ Create</button></div><div class="library-grid">${cards.map(c=>`<article class="library-card"><div class="miniature" data-preview="${esc(c.id)}" role="button" tabindex="0" aria-label="Preview ${esc(c.title)}">${sceneHTML(c)}</div><div class="card-info"><p class="meta">${editablePages(c).filter(p=>p.enabled).length} ${editablePages(c).filter(p=>p.enabled).length===1?'page':'pages'}</p><h3>${esc(c.title)}</h3><div class="card-actions"><button class="primary" data-edit="${esc(c.id)}">Make it yours</button><button data-send="${esc(c.id)}">Share</button><button class="more" data-more="${esc(c.id)}" aria-label="More options for ${esc(c.title)}">⋯</button></div></div></article>`).join('')}</div></div>`;
  cards.forEach(c=>{const el=$(`[data-preview="${c.id}"]`);placeItems(el,c);el.onclick=()=>preview(c);el.onkeydown=e=>{if(e.key==='Enter')preview(c);};});
  $$('[data-edit]').forEach(b=>b.onclick=()=>openEditor(cards.find(c=>c.id===b.dataset.edit)));$$('[data-send]').forEach(b=>b.onclick=()=>shareCard(cards.find(c=>c.id===b.dataset.send)));$$('[data-more]').forEach(b=>b.onclick=()=>cardMenu(cards.find(c=>c.id===b.dataset.more)));$('#new-card').onclick=createMenu;
 }
@@ -50,7 +51,7 @@ function renderEditor(){
  onChange:c=>{card=c;markChanged();},
  onSave:async(c,notify=true)=>{card=c;if(sandbox){cards=cards.map(n=>n.id===c.id?copy(c):n);dirty=false;if(notify)toast('Sample saved for this preview.');return true;}const ok=await save();if(ok&&notify)toast('Saved.');return ok;},
  onExit:renderLibrary,
- onPreview:(c,page)=>{editorPage=page;card=c;preview(c,true);},
+ onPreview:(c,page,transitionTest=false)=>{editorPage=page;card=c;preview(c,true,page,transitionTest);},
  onShare:c=>{card=c;shareCard(c);},
  onMusic:musicSettings,
  onTestMusic:()=>{if(card.music)playMusic(card,mobileEditor.stage);else toast('Add a song in design settings.');},
@@ -84,18 +85,9 @@ async function shareCard(c){
  $$('[data-copy-link]',modal).forEach(b=>b.onclick=()=>copyLink(b.dataset.copyLink));$$('[data-open-link]',modal).forEach(b=>b.onclick=()=>window.open(b.dataset.openLink,'_blank','noopener'));$$('[data-revoke]',modal).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('revoke',{token:b.dataset.revoke});c.links=c.links.filter(l=>l.token!==b.dataset.revoke);await storeLinks();b.closest('.link-row').remove();toast('That link has been disabled.');}catch(e){b.disabled=false;toast(e.message);}});
 }
 async function copyLink(url){try{await navigator.clipboard.writeText(url);toast('Link copied. Send a little happy!');}catch{const input=$('.share-input',modal);if(input){input.focus();input.select();}toast('Press and hold the link, then Copy.');}}
-function preview(c,fromEditor=false){if(fromEditor){previewReturn=true;previewDesign=copy(card);}else previewReturn=false;renderGuest(copy(c),true);}
+function preview(c,fromEditor=false,startPage,transitionTest=false){if(fromEditor){previewReturn=true;previewDesign=copy(card);}else previewReturn=false;renderGuest(copy(c),true,startPage,transitionTest);}
 let previewDesign=null;
-function renderGuest(c,isPreview=false){stopScene();const editingBefore=editing;editing=false;guestMode=true;document.title=c.title+' · Little Ta-Da';app.innerHTML=`<div class="guest" data-overlay="${esc(c.overlay||'none')}" style="--guest-bg:${esc(c.bg)};--overlay-opacity:${Number(c.overlayAmount)||.5}"><div class="scene-frame">${sceneHTML(c)}${isPreview?'<button class="replay-button" id="close-preview" aria-label="Close preview">×</button>':''}</div></div>`;const stage=$('.scene');placeItems(stage,c);fitFrames();fx=createEffects(stage);audio=null;
- if(isPreview)$('#close-preview').onclick=()=>{stopScene();if(previewReturn){card=previewDesign;editing=true;guestMode=false;renderEditor();updateSaveState(dirty?'Unsaved changes':'Saved');}else renderLibrary();};
- bindEffects(stage,c);if(!c.gift)motionStops.push(startSceneMotion(stage,c));
- if(c.gift){const intro=ensurePresentPage(c);stage.insertAdjacentHTML('beforeend',`<div class="gift-intro editable-intro">${sceneHTML(intro)}${intro.items.some(i=>i.action==='open')?'':'<button class="open-present-fallback" data-open-present>Open your present</button>'}</div>`);const cover=$('.gift-intro',stage),openingStage=$('.scene',cover);placeItems(openingStage,intro);introFx=createEffects(openingStage);const stopIntroMotion=startSceneMotion(openingStage,intro);motionStops.push(stopIntroMotion);let opened=false;
- const openPresent=()=>{if(opened)return;opened=true;stopIntroMotion();motionStops.push(startSceneMotion(stage,c));if(c.music)playMusic(c,stage);cover.classList.add('leaving');cover.inert=true;fx.schedule(()=>{introFx?.stop();introFx=null;cover.remove();},650);fx.burst('confetti');if(c.kind==='birthday')balloons(stage,c);else fx.burst('fireworks');};
- cover.addEventListener('click',e=>{if(e.target.closest('[data-open-present]')){e.preventDefault();e.stopPropagation();openPresent();return;}const b=e.target.closest('[data-celebrate]');if(b){const i=intro.items.find(i=>i.id===b.dataset.celebrate);if(i?.effect==='music'){if(c.music)playMusic(c,stage);}else if(i)introFx?.fire(i);}});
- cover.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.closest('[data-open-present]')){e.preventDefault();openPresent();}});
- }
- else{fx.burst(c.kind==='newyear'?'fireworks':'confetti');if(c.kind==='newyear'){fx.schedule(()=>fx.burst('fireworks'),850);fx.schedule(()=>fx.burst('fireworks'),1800);}}
-}
+function renderGuest(c,isPreview=false,startPage,transitionTest=false){stopScene();editing=false;guestMode=true;document.title=c.title+' · Little Ta-Da';app.innerHTML=`<div class="guest" style="--guest-bg:${esc(c.bg)}"><div class="scene-frame"></div></div>`;const frame=$('.scene-frame');audio=null;scenePlayer=new ScenePlayer(frame,c,{preview:isPreview,startPage,previewTransition:transitionTest,onOpenMusic:stage=>{if(c.music)playMusic(c,stage);},onMusic:stage=>{if(!c.music)return toast('A little quiet celebration for now.');if(audio&&!audio.paused){audio.pause();$('[data-effect="music"]',stage)?.classList.remove('playing');}else playMusic(c,stage);}});if(isPreview){frame.insertAdjacentHTML('beforeend','<button class="replay-button" id="close-preview" aria-label="Close preview">×</button>');$('#close-preview').onclick=()=>{stopScene();if(previewReturn){card=previewDesign;editing=true;guestMode=false;renderEditor();updateSaveState(dirty?'Unsaved changes':'Saved');}else renderLibrary();};}fitFrames();}
 function bindEffects(stage,c=card){$$('[data-celebrate]',stage).forEach(b=>b.onclick=e=>{e.stopPropagation();const i=c.items.find(i=>i.id===b.dataset.celebrate);if(!i)return;if(i.effect==='music'){if(!c.music)return toast('A little quiet celebration for now.');if(audio&&!audio.paused){audio.pause();b.classList.remove('playing');}else playMusic(c,stage);}else fx?.fire(i);});}
 function playMusic(c,stage){if(!audio){audio=new Audio(c.music);audio.loop=true;audio.preload='auto';audio.volume=.8;audio.onerror=()=>{toast('The song couldn’t load.');$('[data-effect="music"]',stage)?.classList.remove('playing');};}audio.play().then(()=>$('[data-effect="music"]',stage)?.classList.add('playing')).catch(()=>toast('Tap Music to start the song.'));}
 function balloons(stage,c){fx?.fire({effect:'balloons',x:165,y:594,w:66,h:74,effectOptions:{origin:'bottom',palette:c.kind==='birthday'?'pastel':'party',amount:75,size:1,speed:1}});}
