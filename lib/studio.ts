@@ -15,10 +15,14 @@ export function validCard(c:any) {
  if(c.overlay&&!['none','disco','glow','sparkles','snow','bubbles','glitter','pulse'].includes(c.overlay))return false;
  if(c.overlaySpeed!==undefined&&!bounded(c.overlaySpeed,.1,3))return false;
  if(c.overlayAmount!==undefined&&!bounded(c.overlayAmount,0,1))return false;
+ if(c.intro!==undefined){
+  const p=c.intro;if(!p||typeof p!=='object'||Array.isArray(p)||p.intro!==undefined||!validCard({...p,id:'present',kind:c.kind,title:'Present',gift:false,music:''}))return false;
+ }
  const ids=new Set();
  return c.items.every((i:any)=>{
   if(!i||typeof i.id!=='string'||i.id.length>100||ids.has(i.id)||!['text','sticker','shape','frame','button'].includes(i.type))return false;ids.add(i.id);
   if(!bounded(i.x,-1600,2000)||!bounded(i.y,-2000,3000)||!bounded(i.w,5,1600)||!bounded(i.size,8,200)||!bounded(i.rotation,-360,360)||typeof i.locked!=='boolean'||typeof i.text!=='string'||i.text.length>6000||typeof i.asset!=='string'||i.asset.length>2500)return false;
+  if(i.action!==undefined&&i.action!=='open')return false;
   if(i.h!==undefined&&!bounded(i.h,1,2400))return false;
   if(i.src&&!urlOK(i.src))return false;
   if(['color','fill','borderColor'].some(k=>i[k]&&!colour(i[k])))return false;
@@ -28,7 +32,7 @@ export function validCard(c:any) {
   if(i.opacity!==undefined&&!bounded(i.opacity,0,1))return false;
   if(i.align&&!['left','center','right','justify'].includes(i.align))return false;
   if(i.font&&(typeof i.font!=='string'||i.font.length>80||!/^[a-zA-Z0-9 -]+$/.test(i.font)))return false;
-  if(i.wordStyle&&!['plain','rainbow','neon','outline','retro','comic','chrome','shadow','sticker','gold'].includes(i.wordStyle))return false;
+  if(i.wordStyle&&!['plain','rainbow','neon','outline','retro','comic','chrome','shadow','sticker','gold','foil-silver','foil-gold','foil-pink','pop-art','halftone','holographic','cut-paper','candy'].includes(i.wordStyle))return false;
   if(i.type==='button'){
    if(!effects.includes(i.effect)||!['glass','gloss','neon','metal','soft'].includes(i.buttonStyle)||!['circle','round','hexagon','heart'].includes(i.buttonShape)||!Number.isInteger(i.iconVariant)||!bounded(i.iconVariant,0,4))return false;
    const o=i.effectOptions;if(!o||!['button','bottom-left','bottom-right','bottom-both','top-left','top-right','top-both','all','bottom','top'].includes(o.origin)||!bounded(o.amount,5,200)||!bounded(o.size,.3,3)||!bounded(o.speed,.2,3)||!Array.isArray(o.colors)||!o.colors.length||o.colors.length>8||!o.colors.every(colour))return false;

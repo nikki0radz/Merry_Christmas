@@ -14,7 +14,7 @@ import {MobileEditor} from '../public/mobile-editor.js';
 import {frameSVG} from '../public/design-core.js';
 test('two-finger canvas zoom changes only the view, never item coordinates or size',()=>{
  const listeners=new Map(),editor=Object.create(MobileEditor.prototype),c=sample(),before=structuredClone(c.items);
- editor.c=c;editor.ids=new Set();editor.multi=false;editor.panMode=false;editor.zoom=1;editor.pan={x:0,y:0};editor.pointers=new Map();editor.gesture=null;editor.history=[];editor.future=[];
+ editor.design=c;editor.page='celebration';editor.ids=new Set();editor.multi=false;editor.panMode=false;editor.zoom=1;editor.pan={x:0,y:0};editor.pointers=new Map();editor.gesture=null;editor.history=[];editor.future=[];
  editor.viewport={addEventListener:(type,fn)=>listeners.set(type,fn),setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:400,height:680})};
  editor.stage={getBoundingClientRect:()=>({left:0,top:0,width:400,height:680})};editor.choose=()=>{};editor.updateView=()=>{};
  const event=(id,x,y)=>({pointerId:id,clientX:x,clientY:y,pointerType:'touch',button:0,target:{closest:()=>null},preventDefault(){}});
@@ -23,4 +23,20 @@ test('two-finger canvas zoom changes only the view, never item coordinates or si
 });
 test('photo frames use the frame aspect ratio for crop rather than stretching a square image',()=>{
  const svg=frameSVG(makeItem('frame',{shape:'heart',w:300,h:160,src:'/stickers/present.webp',photoZoom:1.5}));assert.match(svg,/viewBox="0 0 300 160"/);assert.match(svg,/width="300" height="160" preserveAspectRatio="xMidYMid slice"/);assert.match(svg,/clip-path="url\(#clip-/);
+});
+import {ensurePresentPage,editablePages,TEXT_PRESETS,textPreset} from '../public/design-core.js';
+import {renderScene} from '../public/design-render.js';
+test('opening page migration is idempotent and independent of celebration layers',()=>{
+ const c=sample(),before=structuredClone(c.items),intro=ensurePresentPage(c);assert.deepEqual(c.items,before);assert.equal(intro.items.filter(i=>i.action==='open').length,1);const first=JSON.stringify(intro);assert.equal(JSON.stringify(ensurePresentPage(c)),first);intro.items[0].text='For Nicole';assert.deepEqual(c.items,before);assert.deepEqual(editablePages({...c,gift:false}).map(p=>[p.id,p.enabled]),[['present',false],['celebration',true]]);
+});
+test('editing, undo and redo preserve both canvases in the saved document',()=>{
+ const c=sample();ensurePresentPage(c);const editor=Object.create(MobileEditor.prototype);Object.assign(editor,{design:c,page:'present',ids:new Set(),history:[],future:[],drawCanvas(){},renderDock(){},queuePagePreviews(){},o:{onChange(design){editor.saved=structuredClone(design);}}});
+ const before=structuredClone(c);editor.checkpoint();editor.c.items[0].text='A surprise for you';editor.changed();assert.equal(editor.saved.intro.items[0].text,'A surprise for you');assert.deepEqual(editor.saved.items,before.items);
+ editor.page='celebration';editor.undo();assert.equal(editor.design.intro.items[0].text,before.intro.items[0].text);editor.redo();assert.equal(editor.design.intro.items[0].text,'A surprise for you');assert.deepEqual(editor.design.items,before.items);
+});
+test('foil and artistic lettering stays editable and renders in the recipient scene',()=>{
+ for(const preset of TEXT_PRESETS){const c=sample();c.version=2;c.items[0]={...c.items[0],...textPreset(preset.style)};const html=renderScene(c);assert.ok(html.includes('wordstyle-'+preset.style));assert.ok(html.includes('Happy birthday'));assert.equal(c.items[0].type,'text');assert.equal(c.items[0].font,preset.font);}
+});
+test('opening actions are interactive only in recipient mode',()=>{
+ const intro=ensurePresentPage(sample());assert.match(renderScene(intro),/data-open-present tabindex="0" role="button"/);assert.doesNotMatch(renderScene(intro,true),/data-open-present/);
 });

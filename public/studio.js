@@ -1,8 +1,8 @@
 import {MobileEditor} from './mobile-editor.js';
-import {ASSETS,FONTS,normalizeDesign,registerAssets} from './design-core.js';
+import {ASSETS,FONTS,normalizeDesign,ensurePresentPage,registerAssets} from './design-core.js';
 import {renderScene,renderItem,placeDesignItems,stickerHTML} from './design-render.js';
 import {createCelebrationEffects} from './celebration-effects.js';
-let mobileEditor=null;
+let mobileEditor=null,editorPage='celebration',introFx=null;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const app=$('#app'),modal=$('#modal'),params=new URLSearchParams(location.search),copy=o=>structuredClone(o);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -36,19 +36,19 @@ function assetHTML(i){return stickerHTML(i);}
 function itemHTML(i,interactive=false){return renderItem(i,interactive);}
 function sceneHTML(c,interactive=false){return renderScene(c,interactive);}
 function placeItems(root,c){placeDesignItems(root,c);}
-function stopScene(){mobileEditor?.destroy();mobileEditor=null;fx?.stop();fx=null;if(audio){audio.pause();audio=null;}resizeObserver?.disconnect();}
+function stopScene(){introFx?.stop();introFx=null;mobileEditor?.destroy();mobileEditor=null;fx?.stop();fx=null;if(audio){audio.pause();audio=null;}resizeObserver?.disconnect();}
 function fitFrames(){resizeObserver?.disconnect();resizeObserver=new ResizeObserver(entries=>{for(const e of entries)e.target.style.setProperty('--scene-scale',e.contentRect.width/400)});$$('.scene-frame').forEach(n=>resizeObserver.observe(n));}
 function renderLibrary(){stopScene();card=null;editing=false;guestMode=false;selected=null;app.innerHTML=`<div class="shell"><header class="topbar"><a href="#" class="brand"><b>✦</b> little ta-da</a><span class="private">♧ <span class="long">Nicole’s </span>private studio</span></header><section class="hero"><div class="eyebrow">LITTLE LINKS. BIG FEELINGS.</div><h1>For the moments<br>that deserve a little <em>ta-da.</em></h1><p>A birthday, a big announcement, or a gloriously silly poker victory. Make it yours. Send a little happy.</p><span class="hero-spark" aria-hidden="true">✧</span></section><div class="sectionbar"><h2>Your little collection</h2><button id="new-card" class="primary">＋ Create</button></div><div class="library-grid">${cards.map(c=>`<article class="library-card"><div class="miniature" data-preview="${esc(c.id)}" role="button" tabindex="0" aria-label="Preview ${esc(c.title)}">${sceneHTML(c)}</div><div class="card-info"><p class="meta">${c.gift?'A present, then a party':'Straight into the celebration'} · ${c.links?.length?'Shared':'Ready to personalise'}</p><h3>${esc(c.title)}</h3><div class="card-actions"><button class="primary" data-edit="${esc(c.id)}">Make it yours</button><button data-send="${esc(c.id)}">Share</button><button class="more" data-more="${esc(c.id)}" aria-label="More options for ${esc(c.title)}">⋯</button></div></div></article>`).join('')}</div><p class="studio-note">Just for you here. Just for them at their link.<br>Your drafts stay private. Each shared link opens one finished celebration.</p></div>`;
  cards.forEach(c=>{const el=$(`[data-preview="${c.id}"]`);placeItems(el,c);el.onclick=()=>preview(c);el.onkeydown=e=>{if(e.key==='Enter')preview(c);};});
  $$('[data-edit]').forEach(b=>b.onclick=()=>openEditor(cards.find(c=>c.id===b.dataset.edit)));$$('[data-send]').forEach(b=>b.onclick=()=>shareCard(cards.find(c=>c.id===b.dataset.send)));$$('[data-more]').forEach(b=>b.onclick=()=>cardMenu(cards.find(c=>c.id===b.dataset.more)));$('#new-card').onclick=createMenu;
 }
-function openEditor(c){stopScene();card=copy(c);selected=null;editing=true;guestMode=false;dirty=false;changeVersion=0;undoStack=[];redoStack=[];renderEditor();mobileEditor?.requestFullscreen();}
+function openEditor(c){stopScene();editorPage='celebration';card=copy(c);selected=null;editing=true;guestMode=false;dirty=false;changeVersion=0;undoStack=[];redoStack=[];renderEditor();mobileEditor?.requestFullscreen();}
 function renderEditor(){
- mobileEditor?.destroy();mobileEditor=new MobileEditor({container:app,design:card,
+ mobileEditor?.destroy();mobileEditor=new MobileEditor({container:app,design:card,page:editorPage,
  onChange:c=>{card=c;markChanged();},
  onSave:async(c,notify=true)=>{card=c;if(sandbox){cards=cards.map(n=>n.id===c.id?copy(c):n);dirty=false;if(notify)toast('Sample saved for this preview.');return true;}const ok=await save();if(ok&&notify)toast('Saved.');return ok;},
  onExit:renderLibrary,
- onPreview:c=>{card=c;preview(c,true);},
+ onPreview:(c,page)=>{editorPage=page;card=c;preview(c,true);},
  onShare:c=>{card=c;shareCard(c);},
  onMusic:musicSettings,
  onTestMusic:()=>{if(card.music)playMusic(card,mobileEditor.stage);else toast('Add a song in design settings.');},
@@ -83,7 +83,11 @@ let previewDesign=null;
 function renderGuest(c,isPreview=false){stopScene();const editingBefore=editing;editing=false;guestMode=true;document.title=c.title+' · Little Ta-Da';app.innerHTML=`<div class="guest" data-overlay="${esc(c.overlay||'none')}" style="--guest-bg:${esc(c.bg)};--overlay-opacity:${Number(c.overlayAmount)||.5}"><div class="scene-frame">${sceneHTML(c)}${isPreview?'<button class="replay-button" id="close-preview" aria-label="Close preview">×</button>':''}</div></div>`;const stage=$('.scene');placeItems(stage,c);fitFrames();fx=createEffects(stage);audio=null;
  if(isPreview)$('#close-preview').onclick=()=>{stopScene();if(previewReturn){card=previewDesign;editing=true;guestMode=false;renderEditor();updateSaveState(dirty?'Unsaved changes':'Saved');}else renderLibrary();};
  bindEffects(stage,c);
- if(c.gift){stage.insertAdjacentHTML('beforeend',`<div class="gift-intro"><div class="eyebrow" style="color:${esc(c.accent)}">A LITTLE SOMETHING FOR YOU</div><h1>${c.kind==='birthday'?'Make a little wish.':'A little Christmas magic.'}</h1><button class="gift-button" aria-label="Open your present"><img src="/stickers/present.webp" alt="A ribbon-wrapped present"></button><p class="open-copy">tap to open your present</p>${c.music?'<p class="gift-warning">♫ There’s music inside.</p>':''}</div>`);$('.gift-button').onclick=()=>{$('.gift-button').disabled=true;if(c.music)playMusic(c,stage);$('.gift-intro').classList.add('leaving');fx.schedule(()=>$('.gift-intro',stage)?.remove(),650);fx.burst('confetti');if(c.kind==='birthday')balloons(stage,c);else fx.burst('fireworks');};}
+ if(c.gift){const intro=ensurePresentPage(c);stage.insertAdjacentHTML('beforeend',`<div class="gift-intro editable-intro">${sceneHTML(intro)}${intro.items.some(i=>i.action==='open')?'':'<button class="open-present-fallback" data-open-present>Open your present</button>'}</div>`);const cover=$('.gift-intro',stage),openingStage=$('.scene',cover);placeItems(openingStage,intro);introFx=createEffects(openingStage);let opened=false;
+ const openPresent=()=>{if(opened)return;opened=true;if(c.music)playMusic(c,stage);cover.classList.add('leaving');cover.inert=true;fx.schedule(()=>{introFx?.stop();introFx=null;cover.remove();},650);fx.burst('confetti');if(c.kind==='birthday')balloons(stage,c);else fx.burst('fireworks');};
+ cover.addEventListener('click',e=>{if(e.target.closest('[data-open-present]')){e.preventDefault();e.stopPropagation();openPresent();return;}const b=e.target.closest('[data-celebrate]');if(b){const i=intro.items.find(i=>i.id===b.dataset.celebrate);if(i?.effect==='music'){if(c.music)playMusic(c,stage);}else if(i)introFx?.fire(i);}});
+ cover.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.closest('[data-open-present]')){e.preventDefault();openPresent();}});
+ }
  else{fx.burst(c.kind==='newyear'?'fireworks':'confetti');if(c.kind==='newyear'){fx.schedule(()=>fx.burst('fireworks'),850);fx.schedule(()=>fx.burst('fireworks'),1800);}}
 }
 function bindEffects(stage,c=card){$$('[data-celebrate]',stage).forEach(b=>b.onclick=e=>{e.stopPropagation();const i=c.items.find(i=>i.id===b.dataset.celebrate);if(!i)return;if(i.effect==='music'){if(!c.music)return toast('A little quiet celebration for now.');if(audio&&!audio.paused){audio.pause();b.classList.remove('playing');}else playMusic(c,stage);}else fx?.fire(i);});}
