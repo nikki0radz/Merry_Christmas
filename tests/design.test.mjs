@@ -1,6 +1,7 @@
+import {renderItem} from '../public/design-render.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeDesign,makeItem,makeButton,alignItems,distributeItems,snapPosition,replaceSticker,itemBounds,originPoints,WIDTH,HEIGHT} from '../public/design-core.js';
+import {normalizeDesign,ASSETS,makeSticker,makeItem,makeButton,alignItems,distributeItems,snapPosition,replaceSticker,itemBounds,originPoints,WIDTH,HEIGHT} from '../public/design-core.js';
 const sample=()=>({id:'birthday',kind:'birthday',title:'Birthday',bg:'#ffeeee',panel:'#ffffff',accent:'#cc88aa',ink:'#441133',shape:'ticket',gift:true,music:'',items:[makeItem('text',{text:'Happy birthday',x:40,y:210,w:320,h:50})]});
 test('migrates old designs without losing text or moving existing elements',()=>{const c=sample(),before=structuredClone(c.items[0]);normalizeDesign(c);assert.equal(c.version,2);assert.equal(c.items.filter(i=>i.type==='button').length,4);assert.deepEqual(c.items.find(i=>i.id===before.id).x,before.x);const count=c.items.length;normalizeDesign(c);assert.equal(c.items.length,count);});
 test('aligns differently sized text and stickers to the same page centre',()=>{const items=[makeItem('text',{x:30,w:250}),makeItem('sticker',{x:10,w:80}),makeItem('text',{x:60,w:300})];alignItems(items,'center');items.forEach(i=>assert.equal(i.x+i.w/2,WIDTH/2));});
@@ -55,4 +56,11 @@ test('a sideways gesture changes pages without changing the design',()=>{
  const event=(type,x,y=100)=>({type,pointerId:1,clientX:x,clientY:y,pointerType:'touch',target:{closest:()=>null},preventDefault(){}}),before=structuredClone(c);
  editor.bindGestures();listeners.get('pointerdown')(event('pointerdown',220));listeners.get('pointermove')(event('pointermove',80));listeners.get('pointerup')(event('pointerup',80));assert.equal(editor.direction,1);assert.deepEqual(c,before);
  editor.direction=undefined;listeners.get('pointerdown')(event('pointerdown',220));listeners.get('pointermove')(event('pointermove',80));listeners.get('pointercancel')(event('pointercancel',80));assert.equal(editor.direction,undefined);
+});
+const {moveLayers}=await import('../public/design-core.js');
+test('forward and backward move one layer, preserve multi-selection order, and respect locks',()=>{
+ const items=['a','b','c','d','e'].map(id=>({id,locked:false}));assert.deepEqual(moveLayers(items,new Set(['b','c']),'forward').map(i=>i.id),['a','d','b','c','e']);assert.deepEqual(moveLayers(items,new Set(['b','c']),'backward').map(i=>i.id),['b','c','a','d','e']);assert.deepEqual(items.map(i=>i.id),['a','b','c','d','e']);items[1].locked=true;assert.deepEqual(moveLayers(items,new Set(['b']),'forward'),items);assert.deepEqual(moveLayers(items,new Set(['e']),'forward'),items);
+});
+test('phone-width decoration defaults preserve their own proportions and crop rather than stretch',()=>{
+ const a=ASSETS.find(a=>a.id==='deco-fiesta-lanterns'),item=makeSticker(a.id);assert.equal(item.w,400);assert.equal(item.x,0);assert.equal(item.y,0);assert.equal(item.h,310);assert.match(renderItem(item),/object-fit:cover/);
 });

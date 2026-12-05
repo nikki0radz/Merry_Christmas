@@ -1,4 +1,5 @@
 export const EXTRA_ASSETS=[
+{"id": "deco-streamers-pastel", "name": "Pastel streamer shower", "category": "Party", "group": "Decorations", "src": "/stickers/deco-streamers-pastel.svg", "width": 400, "height": 330, "fullWidth": true},{"id": "deco-streamers-gold", "name": "Golden streamer shower", "category": "Party", "group": "Decorations", "src": "/stickers/deco-streamers-gold.svg", "width": 400, "height": 310, "fullWidth": true},{"id": "deco-streamers-jewel", "name": "Jewel streamer shower", "category": "Party", "group": "Decorations", "src": "/stickers/deco-streamers-jewel.svg", "width": 400, "height": 340, "fullWidth": true},{"id": "deco-fiesta-lanterns", "name": "Fiesta lanterns & bunting", "category": "Party", "group": "Decorations", "src": "/stickers/deco-fiesta-lanterns.svg", "width": 400, "height": 310, "fullWidth": true},{"id": "deco-paper-fans", "name": "Paper fan party", "category": "Party", "group": "Decorations", "src": "/stickers/deco-paper-fans.svg", "width": 400, "height": 175, "fullWidth": true},{"id": "deco-tassel-party", "name": "Pastel tassel garland", "category": "Party", "group": "Decorations", "src": "/stickers/deco-tassel-party.svg", "width": 400, "height": 215, "fullWidth": true},{"id": "deco-disco-ceiling", "name": "Disco ceiling party", "category": "Party", "group": "Decorations", "src": "/stickers/deco-disco-ceiling.svg", "width": 400, "height": 330, "fullWidth": true},
  {
   "id": "present-crimson",
   "name": "Ruby satin",
@@ -190,12 +191,13 @@ export const EXTRA_ASSETS=[
  },
  {
   "id": "deco-curl-ribbons",
+  "fullWidth": true,
   "name": "Curled streamers",
   "category": "Decorations",
   "group": "Decorations",
   "src": "/stickers/deco-curl-ribbons.svg",
-  "width": 600,
-  "height": 260
+  "width": 400,
+  "height": 330
  },
  {
   "id": "deco-banner",
