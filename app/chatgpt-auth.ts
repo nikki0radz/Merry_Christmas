@@ -22,7 +22,9 @@ export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
   const requestHeaders = await headers();
   const userId = requestHeaders.get(USER_ID_HEADER);
   const email = requestHeaders.get(USER_EMAIL_HEADER);
-  if (!userId || !email) return null;
+  // Sites dispatch authenticates and sanitizes these headers. Some signed-in
+  // hosts supply the verified email without a site-specific user ID.
+  if (!email) return null;
 
   const encodedFullName = requestHeaders.get(USER_FULL_NAME_HEADER);
   const fullName =
@@ -32,7 +34,7 @@ export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
       : null;
 
   return {
-    userId,
+    userId: userId ?? `email:${email.trim().toLowerCase()}`,
     displayName: fullName ?? email,
     email,
     fullName,
