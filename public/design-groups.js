@@ -5,3 +5,5 @@ export function ungroupItem(group){const sx=group.w/group.contentWidth,sy=group.
 export function copyItem(item){const next={...clone(item),id:uid()};if(next.children)next.children=next.children.map(copyItem);return next;}
 
 export function flattenedItems(items){return items.flatMap(i=>i.type==='group'?[i,...flattenedItems(ungroupItem(i))]:[i]);}
+
+export function walkItems(items){return items.flatMap(i=>i.type==='group'?[i,...walkItems(i.children)]:[i]);}

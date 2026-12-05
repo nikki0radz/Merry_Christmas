@@ -2,7 +2,7 @@ import {MOTION_STYLES,MOTION_PATHS,MOTION_LABELS,motionOptions,trackOptions,sequ
 import {escapeHTML as esc,uid} from './design-core.js';
 const $=(s,r)=>r.querySelector(s),$$=(s,r)=>[...r.querySelectorAll(s)];
 const tabs=(values,active,attribute)=>`<div class="compact-tabs">${values.map(([key,label])=>`<button ${attribute}="${key}" class="${active===key?'active':''}">${label}</button>`).join('')}</div>`;
-const bounds={speed:[.1,5,.05],duration:[.1,120,.1],delay:[0,120,.5],pause:[0,120,.5],cycles:[1,30,1],distance:[10,400,5],interval:[.1,600,.5]};
+const bounds={speed:[.1,5,.05],duration:[.1,120,.1],delay:[0,300,.5],pause:[0,120,.5],cycles:[1,30,1],distance:[10,400,5],interval:[.1,600,.5]};
 const labels={speed:'Speed',duration:'Length',delay:'Initial delay',pause:'Loop pause',cycles:'Cycles',distance:'Distance',interval:'Repeat every'};
 const valueText=(key,value)=>Number(value).toFixed(key==='cycles'||key==='distance'?0:1)+(key==='speed'?'×':key==='cycles'?'':key==='distance'?'px':'s');
 function timingHTML(settings,key,scope,keys=['speed','duration','delay','pause','cycles']){const b=bounds[key];return `${tabs(keys.map(k=>[k,labels[k]]),key,'data-anim-timing')}<div class="slider-row animation-timing"><input data-anim-range="${key}" data-anim-scope="${scope}" aria-label="${scope} ${labels[key].toLowerCase()}" type="range" min="${b[0]}" max="${b[1]}" step="${b[2]}" value="${settings[key]}"><output>${valueText(key,settings[key])}</output></div>`;}
