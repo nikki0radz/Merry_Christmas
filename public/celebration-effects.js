@@ -21,6 +21,7 @@ export function createCelebrationEffects(stage){
   else if(p.moneyType==='notes'){ctx.fillStyle=p.color;ctx.strokeStyle=shade(p.color,-.4);ctx.lineWidth=.8;ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,1.5);ctx.fill();ctx.stroke();ctx.strokeStyle=shade(p.color,.6);ctx.strokeRect(-w*.42,-h*.36,w*.84,h*.72);ctx.fillStyle=shade(p.color,-.15);ctx.beginPath();ctx.ellipse(0,0,w*.15,h*.32,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=shade(p.color,-.5);ctx.font=`bold ${h*.28}px Georgia`;ctx.textAlign='left';ctx.fillText('100',-w*.38,-h*.12);ctx.textAlign='right';ctx.fillText('100',w*.38,h*.3);}
   else{const text={dollar:'$',pound:'£',euro:'€'}[p.moneyType]||'$';ctx.font=`bold ${h*1.3}px Georgia`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=shade(p.color,-.45);ctx.fillText(text,1.5,2);ctx.fillStyle=p.color;ctx.fillText(text,0,0);ctx.strokeStyle=shade(p.color,.55);ctx.lineWidth=.35;ctx.strokeText(text,0,0);}
  }
+ function pokerChip(p){const radius=p.w/2;ctx.scale(1,.35+.65*Math.abs(Math.cos(p.age*.05+p.phase)));ctx.fillStyle=shade(p.color,-.4);ctx.beginPath();ctx.arc(0,2,radius,0,Math.PI*2);ctx.fill();ctx.fillStyle=p.color;ctx.strokeStyle='#fff0e5';ctx.lineWidth=radius*.25;ctx.setLineDash([radius*.35,radius*.3]);ctx.beginPath();ctx.arc(0,0,radius*.83,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#fff0e5';ctx.lineWidth=.7;ctx.beginPath();ctx.arc(0,0,radius*.55,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff2e8';ctx.font=`bold ${radius*.7}px Georgia`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('♠',0,.5);}
  function draw(t){if(stopped)return;const dt=last?Math.min(2,(t-last)/16.667):1;last=t;for(const entry of emitters)particles.push(...entry.emitter.emitUntil(t-entry.start));emitters=emitters.filter(entry=>!entry.emitter.done);particles=particles.slice(-1800);ctx.clearRect(0,0,W,H);
   for(const p of [...particles]){const step=dt*p.speed;p.age+=step;if(p.type==='rocket'){if(p.age>=p.life){explode(p);p.age=9999;continue;}p.x+=(p.tx-p.x)*.13*step;p.y+=(p.ty-p.y)*.13*step;ctx.fillStyle=p.color;ctx.globalAlpha=1;ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill();continue;}
    if(!reduced){if(p.type==='balloons'){p.y+=p.vy*step;p.x=p.anchor+Math.sin(p.phase+p.age*p.sway)*p.drift;}
@@ -30,6 +31,7 @@ export function createCelebrationEffects(stage){
    if(p.type==='confetti'){ctx.scale(.2+.8*Math.abs(Math.cos(p.phase+p.age*.11)),1);ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);}
    else if(p.type==='streamers')ribbon(p);
    else if(p.type==='money')money(p);
+   else if(p.type==='poker')pokerChip(p);
    else if(p.type==='snow'){ctx.strokeStyle=p.color;ctx.lineWidth=.9;for(let a=0;a<3;a++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(-p.size,0);ctx.lineTo(p.size,0);ctx.stroke();}}
    else if(p.type==='glitter'||p.type==='sparkles'){ctx.globalAlpha*=.35+.65*Math.abs(Math.sin(p.age*.1+p.phase));star(0,0,p.size);}
    else{ctx.beginPath();ctx.arc(0,0,p.size,0,Math.PI*2);ctx.fill();}ctx.restore();

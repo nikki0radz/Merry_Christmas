@@ -7,11 +7,12 @@ const urlOK=(value:unknown)=>typeof value==='string'&&(value===''||/^\/stickers\
 const colour=(v:unknown)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const bounded=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const shapes=['round','rectangle','oval','circle','ticket','scallop','cloud','speech','thought','heart','star','burst','hexagon','arch','diamond','ribbon'];
-const effects=['confetti','fireworks','sparkles','balloons','bubbles','glitter','streamers','snow','money','music'];
+const effects=['confetti','fireworks','sparkles','balloons','bubbles','glitter','streamers','snow','money','poker','music'];
 export function validCard(c:any) {
  if(!c||typeof c!=='object'||!/^[-a-zA-Z0-9]{1,80}$/.test(c.id)||!['birthday','christmas','newyear'].includes(c.kind)||typeof c.title!=='string'||c.title.length>200||!Array.isArray(c.items)||c.items.length>500)return false;
  if(!['bg','panel','accent','ink'].every(k=>colour(c[k]))||!urlOK(c.music)||typeof c.gift!=='boolean')return false;
  if(c.backgroundImage&&!urlOK(c.backgroundImage))return false;
+ if(c.backgroundFill!==undefined){const f=c.backgroundFill;if(!f||typeof f!=='object'||Array.isArray(f)||!['solid','linear','radial','sunset','iridescent','stripes','dots','checker','stars','hearts','confetti'].includes(f.style)||!colour(f.color2)||!bounded(f.angle,0,360))return false;}
  if(c.overlay&&!['none','disco','glow','sparkles','snow','bubbles','glitter','pulse'].includes(c.overlay))return false;
  if(c.overlaySpeed!==undefined&&!bounded(c.overlaySpeed,.1,3))return false;
  if(c.overlayAmount!==undefined&&!bounded(c.overlayAmount,0,1))return false;
@@ -25,14 +26,21 @@ export function validCard(c:any) {
   if(i.action!==undefined&&i.action!=='open')return false;
   if(i.h!==undefined&&!bounded(i.h,1,2400))return false;
   if(i.src&&!urlOK(i.src))return false;
-  if(['color','fill','borderColor'].some(k=>i[k]&&!colour(i[k])))return false;
+  if(['color','fill','fill2','borderColor'].some(k=>i[k]&&!colour(i[k])))return false;
   if(i.borderWidth!==undefined&&!bounded(i.borderWidth,0,20))return false;
-  if(i.borderStyle&&!['solid','dashed','dotted','double','glow'].includes(i.borderStyle))return false;
+  if(i.borderStyle&&!['solid','dashed','dotted','double','glow','wavy','scalloped','stitched','dash-dot','beaded'].includes(i.borderStyle))return false;
   if(i.shape&&!shapes.includes(i.shape))return false;
+  if(i.keepAspect!==undefined&&typeof i.keepAspect!=='boolean')return false;
+  if(i.fillStyle!==undefined&&!['solid','linear','radial','sunset','iridescent','stripes','dots','checker','stars','hearts','confetti'].includes(i.fillStyle))return false;
+  if(i.fillAngle!==undefined&&!bounded(i.fillAngle,0,360))return false;
+  if(i.glow!==undefined){const g=i.glow;if(!g||typeof g!=='object'||Array.isArray(g)||!bounded(g.size,0,50)||!bounded(g.intensity,0,1)||!colour(g.color))return false;}
   if(i.opacity!==undefined&&!bounded(i.opacity,0,1))return false;
   if(i.align&&!['left','center','right','justify'].includes(i.align))return false;
   if(i.font&&(typeof i.font!=='string'||i.font.length>80||!/^[a-zA-Z0-9 -]+$/.test(i.font)))return false;
-  if(i.wordStyle&&!['plain','rainbow','neon','outline','retro','comic','chrome','shadow','sticker','gold','foil-silver','foil-gold','foil-pink','pop-art','halftone','holographic','cut-paper','candy'].includes(i.wordStyle))return false;
+  if(i.wordStyle&&!['plain','rainbow','neon','outline','retro','comic','chrome','shadow','sticker','gold','foil-silver','foil-gold','foil-pink','pop-art','halftone','holographic','cut-paper','candy','balloon-gloss','balloon-rainbow'].includes(i.wordStyle))return false;
+  if(i.motion!==undefined){
+   const m=i.motion;if(!m||typeof m!=='object'||Array.isArray(m)||!['none','pulse','twinkle','swipe','swipe-twinkle','float','bounce','spin','swing','pop','glow'].includes(m.effect)||!['none','left-right','right-left','top-bottom','bottom-top','diagonal-up','diagonal-down','arc','orbit'].includes(m.path)||!bounded(m.duration,.4,30)||!bounded(m.speed,.25,3)||!bounded(m.delay,0,30)||!bounded(m.pause,0,60)||!bounded(m.distance,10,400)||typeof m.repeat!=='boolean')return false;
+  }
   if(i.type==='button'){
    if(!effects.includes(i.effect)||!['glass','gloss','neon','metal','soft','bubble','disco','pearl','arcade','marquee','wax','jelly','comic','ticket','cloud'].includes(i.buttonStyle)||!['circle','round','hexagon','heart','scallop','star','ticket','cloud'].includes(i.buttonShape)||!Number.isInteger(i.iconVariant)||!bounded(i.iconVariant,0,4))return false;
    const o=i.effectOptions;if(!o||!['button','center','bottom-left','bottom-right','bottom-both','top-left','top-right','top-both','all','bottom','top'].includes(o.origin)||!bounded(o.amount,5,200)||!bounded(o.size,.3,3)||!bounded(o.speed,.2,3)||!Array.isArray(o.colors)||!o.colors.length||o.colors.length>8||!o.colors.every(colour))return false;

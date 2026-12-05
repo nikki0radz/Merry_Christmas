@@ -17,7 +17,7 @@ function random(seed){let s=seed;return()=>{s=(Math.imul(s,1664525)+1013904223)|
 // Emit on animation frames rather than queuing thousands of timeout callbacks.
 export function createParticleEmitter(button={},overrides={},reduced=false,seed=2763){
  const type=button.effect||'confetti',o=effectSettings(button,overrides),sources=effectSources(o.origin,button),rand=random(seed+type.length*101),r=(a,b)=>a+(b-a)*rand();
- const burstFactor={confetti:3,streamers:.22,money:.65,balloons:.2,bubbles:.5,snow:1.5,glitter:3,sparkles:.7,fireworks:1/15}[type]||1,rateFactor={confetti:2,streamers:.09,money:.4,balloons:1/9,bubbles:.3,snow:.8,glitter:2,sparkles:.6,fireworks:1/24}[type]||1;
+ const burstFactor={confetti:3,poker:.9,streamers:.22,money:.65,balloons:.2,bubbles:.5,snow:1.5,glitter:3,sparkles:.7,fireworks:1/15}[type]||1,rateFactor={confetti:2,poker:.6,streamers:.09,money:.4,balloons:1/9,bubbles:.3,snow:.8,glitter:2,sparkles:.6,fireworks:1/24}[type]||1;
  const emissionMs=reduced?180:o.duration>0?o.duration*1000:({streamers:650,balloons:450,fireworks:700}[type]||280),total=Math.max(1,Math.round(reduced?Math.min(10,o.amount*burstFactor*.08):o.duration>0?o.amount*rateFactor*o.duration:o.amount*burstFactor)),initial=Math.min(total,type==='fireworks'?1:Math.max(1,Math.round(total*(o.duration>0?.015:.035))));let emitted=0,lastElapsed=-1;
  function particle(n){const source=sources[n%sources.length],colors=sourceColours(o,source.key),edge=source.edge,center=source.key==='center'||source.key==='button'&&source.x>W*.2&&source.x<W*.8&&source.y>H*.2&&source.y<H*.8;
   let x=edge?r(0,W):source.x+r(-9,9),y=edge?source.y+r(-9,9):source.y+r(-7,7);const theta=center?r(0,Math.PI*2):edge?(source.key==='top'?Math.PI/2:-Math.PI/2)+r(-.65,.65):Math.atan2(H/2-source.y,W/2-source.x)+r(-.52,.52),launch=r(center?2.5:edge&&source.key==='top'?1.2:4,center?10:edge&&source.key==='top'?4.5:11.5);
@@ -28,6 +28,7 @@ export function createParticleEmitter(button={},overrides={},reduced=false,seed=
   else if(type==='snow')Object.assign(p,{x:r(0,W),y:r(-22,0),vx:r(-.3,.3),vy:r(.9,2.1),size:r(2,5)*o.size,angle:0,spin:r(-.015,.015),life:950,gravity:0});
   else if(type==='glitter'||type==='sparkles')Object.assign(p,{size:(type==='glitter'?r(.7,2.5):r(3,8))*o.size,life:260,gravity:.035,drag:.985});
   else if(type==='fireworks')Object.assign(p,{type:'rocket',tx:center?p.x:r(35,W-35),ty:center?p.y:r(65,H*.48),life:center?1:r(24,42),size:2.5*o.size,gravity:0});
+  else if(type==='poker')Object.assign(p,{w:r(15,25)*o.size,h:r(15,25)*o.size,spin:r(-.08,.08),gravity:r(.08,.15),life:430});
   else if(type==='money'){const kind=o.moneyTypes[n%o.moneyTypes.length];Object.assign(p,{moneyType:kind,color:moneyColour(o,kind,source.key),w:(kind==='notes'?r(24,38):r(17,26))*o.size,h:(kind==='notes'?r(13,20):r(17,26))*o.size,gravity:r(.04,.09),spin:r(-.055,.055),life:520});}
   if(reduced)Object.assign(p,{x:r(25,W-25),y:r(60,H-70),vx:0,vy:0,life:30});return p;
  }
