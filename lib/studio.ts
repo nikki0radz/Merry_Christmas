@@ -7,7 +7,7 @@ const urlOK=(value:unknown)=>typeof value==='string'&&(value===''||/^\/stickers\
 const colour=(v:unknown)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const bounded=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const shapes=['round','rectangle','oval','circle','ticket','scallop','cloud','speech','thought','heart','star','burst','hexagon','arch','diamond','ribbon'];
-const effects=['confetti','fireworks','sparkles','balloons','bubbles','glitter','streamers','snow','music'];
+const effects=['confetti','fireworks','sparkles','balloons','bubbles','glitter','streamers','snow','money','music'];
 export function validCard(c:any) {
  if(!c||typeof c!=='object'||!/^[-a-zA-Z0-9]{1,80}$/.test(c.id)||!['birthday','christmas','newyear'].includes(c.kind)||typeof c.title!=='string'||c.title.length>200||!Array.isArray(c.items)||c.items.length>500)return false;
  if(!['bg','panel','accent','ink'].every(k=>colour(c[k]))||!urlOK(c.music)||typeof c.gift!=='boolean')return false;
@@ -35,7 +35,15 @@ export function validCard(c:any) {
   if(i.wordStyle&&!['plain','rainbow','neon','outline','retro','comic','chrome','shadow','sticker','gold','foil-silver','foil-gold','foil-pink','pop-art','halftone','holographic','cut-paper','candy'].includes(i.wordStyle))return false;
   if(i.type==='button'){
    if(!effects.includes(i.effect)||!['glass','gloss','neon','metal','soft','bubble','disco','pearl','arcade','marquee','wax','jelly','comic','ticket','cloud'].includes(i.buttonStyle)||!['circle','round','hexagon','heart','scallop','star','ticket','cloud'].includes(i.buttonShape)||!Number.isInteger(i.iconVariant)||!bounded(i.iconVariant,0,4))return false;
-   const o=i.effectOptions;if(!o||!['button','bottom-left','bottom-right','bottom-both','top-left','top-right','top-both','all','bottom','top'].includes(o.origin)||!bounded(o.amount,5,200)||!bounded(o.size,.3,3)||!bounded(o.speed,.2,3)||!Array.isArray(o.colors)||!o.colors.length||o.colors.length>8||!o.colors.every(colour))return false;
+   const o=i.effectOptions;if(!o||!['button','center','bottom-left','bottom-right','bottom-both','top-left','top-right','top-both','all','bottom','top'].includes(o.origin)||!bounded(o.amount,5,200)||!bounded(o.size,.3,3)||!bounded(o.speed,.2,3)||!Array.isArray(o.colors)||!o.colors.length||o.colors.length>8||!o.colors.every(colour))return false;
+   if(o.duration!==undefined&&!bounded(o.duration,0,5))return false;
+   const sourceKeys=['button','center','top','bottom','top-left','top-right','bottom-left','bottom-right'],moneyTypes=['coins','notes','dollar','pound','euro'];
+   const record=(v:any)=>v&&typeof v==='object'&&!Array.isArray(v);
+   if(o.sourceColors!==undefined&&(!record(o.sourceColors)||Object.keys(o.sourceColors).length>8||!Object.entries(o.sourceColors).every(([key,v]:[string,any])=>sourceKeys.includes(key)&&Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(colour))))return false;
+   if(o.moneyTypes!==undefined&&(!Array.isArray(o.moneyTypes)||!o.moneyTypes.length||o.moneyTypes.length>5||new Set(o.moneyTypes).size!==o.moneyTypes.length||!o.moneyTypes.every((t:any)=>moneyTypes.includes(t))))return false;
+   const moneyColorsOK=(v:any)=>record(v)&&Object.keys(v).length<=5&&Object.entries(v).every(([key,color])=>moneyTypes.includes(key)&&colour(color));
+   if(o.moneyColors!==undefined&&!moneyColorsOK(o.moneyColors))return false;
+   if(o.sourceMoneyColors!==undefined&&(!record(o.sourceMoneyColors)||Object.keys(o.sourceMoneyColors).length>8||!Object.entries(o.sourceMoneyColors).every(([key,v])=>sourceKeys.includes(key)&&moneyColorsOK(v))))return false;
   }
   if(i.photoZoom!==undefined&&!bounded(i.photoZoom,1,4))return false;
   if(i.photoX!==undefined&&!bounded(i.photoX,-100,100))return false;
