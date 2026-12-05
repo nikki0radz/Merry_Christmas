@@ -27,9 +27,12 @@ export function validCard(c:any,nested=false) {
   const p=c.intro;if(!p||typeof p!=='object'||Array.isArray(p)||p.intro!==undefined||!validCard({...p,id:'present',kind:c.kind,title:'Present',gift:false,music:''},true))return false;
  }
  const ids=new Set();
- return c.items.every((i:any)=>{
-  if(!i||typeof i.id!=='string'||i.id.length>100||ids.has(i.id)||!['text','sticker','shape','frame','button'].includes(i.type))return false;ids.add(i.id);
+ const checkItem=(i:any,depth=0):boolean=>{
+  if(!i||typeof i.id!=='string'||i.id.length>100||ids.has(i.id)||!['text','sticker','shape','frame','button','group'].includes(i.type))return false;ids.add(i.id);
   if(!bounded(i.x,-1600,2000)||!bounded(i.y,-2000,3000)||!bounded(i.w,5,1600)||!bounded(i.size,8,200)||!bounded(i.rotation,-360,360)||typeof i.locked!=='boolean'||typeof i.text!=='string'||i.text.length>6000||typeof i.asset!=='string'||i.asset.length>2500)return false;
+  if(i.type==='group'&&(depth>=4||!bounded(i.contentWidth,1,1600)||!bounded(i.contentHeight,1,2400)||!Array.isArray(i.children)||i.children.length<1||i.children.length>500||!i.children.every((child:any)=>checkItem(child,depth+1))))return false;
+  if(i.mediaWidth!==undefined&&!bounded(i.mediaWidth,1,20000))return false;if(i.mediaHeight!==undefined&&!bounded(i.mediaHeight,1,20000))return false;
+  if(i.mediaEdit!==undefined){const m=i.mediaEdit,r=m?.crop;if(i.type!=='sticker'||!r||!bounded(r.x,0,1)||!bounded(r.y,0,1)||!bounded(r.w,.001,1)||!bounded(r.h,.001,1)||r.x+r.w>1.000001||r.y+r.h>1.000001||!Array.isArray(m.erasures)||m.erasures.length>80||!m.erasures.every((s:any)=>s&&bounded(s.radius,.001,.2)&&Array.isArray(s.points)&&s.points.length>=1&&s.points.length<=180&&s.points.every((p:any)=>p&&bounded(p.x,0,1)&&bounded(p.y,0,1))))return false;}
   if(i.action!==undefined&&i.action!=='open')return false;
   if(i.h!==undefined&&!bounded(i.h,1,2400))return false;
   if(i.src&&!urlOK(i.src))return false;
@@ -74,5 +77,5 @@ export function validCard(c:any,nested=false) {
   if(i.photoX!==undefined&&!bounded(i.photoX,-100,100))return false;
   if(i.photoY!==undefined&&!bounded(i.photoY,-100,100))return false;
   return true;
- });
+ };return c.items.every((i:any)=>checkItem(i));
 }

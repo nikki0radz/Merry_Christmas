@@ -282,5 +282,5 @@ export const EXTRA_ASSETS=[
  }
 ];
 export const PRESENT_IDS=['gift',...EXTRA_ASSETS.filter(a=>a.group==='Presents').map(a=>a.id)];
-export const ASSET_CATEGORIES=['GIFs','Stickers','Decorations','Presents','Poker','Christmas'];
+export const ASSET_CATEGORIES=['GIFs','Stickers','Decorations','Presents','Christmas','Congratulations','Proud of you','Accessories','Uploads'];
 export function assetInCategory(a,category){if(category==='All')return true;if(category==='GIFs')return !!a.src&&/\.(gif|webp)$/i.test(a.src)&&a.id!=='gift';if(category==='Presents')return PRESENT_IDS.includes(a.id);if(category==='Stickers')return !!a.emoji||['chips','cards'].includes(a.id);if(category==='Decorations')return a.group==='Decorations'||['discoball','bunting','fairylights'].includes(a.id);return a.category===category;}
