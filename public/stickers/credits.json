@@ -1,0 +1,38 @@
+{
+  "dance-party.gif": {
+    "creator": "Videodynamics",
+    "source": "https://giphy.com/stickers/UBqXd0Z6Vm32v5N9kX"
+  },
+  "dance-friends.gif": {
+    "creator": "Strictly Design",
+    "source": "https://giphy.com/stickers/7AnkUlwo9kxEob5yik"
+  },
+  "present.webp": {
+    "source": "Generated for Nicole\u2019s private celebration preview"
+  },
+  "tony-sticker.webp": {
+    "source": "Generated word-art sticker for Nicole\u2019s private celebration preview"
+  },
+  "celebrate.mp3": {
+    "source": "Audio from Nicole\u2019s uploaded 1000156693.mp4",
+    "durationSeconds": 27.626229,
+    "fadeInSeconds": 0.9,
+    "fadeOutSeconds": 1.8
+  },
+  "dance-red-jacket.webp": {
+    "source": "Nicole\u2019s uploaded 1000156695.gif",
+    "processing": "Original animation retained; background made transparent where necessary"
+  },
+  "dance-gnome.webp": {
+    "source": "Nicole\u2019s uploaded 1000156696.gif",
+    "processing": "Original animation retained; background made transparent where necessary"
+  },
+  "dance-cartoon.webp": {
+    "source": "Nicole\u2019s uploaded 1000156697.gif",
+    "processing": "Original animation retained; background made transparent where necessary"
+  },
+  "dance-disco.webp": {
+    "source": "Nicole\u2019s uploaded 1000156694.gif",
+    "processing": "Original animation retained; background made transparent where necessary"
+  }
+}
