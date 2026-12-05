@@ -21,9 +21,9 @@ export async function POST(req:Request,ctx:any){
  const ext=types[f.type];if(!ext)return json({error:'Use a GIF, WebP, PNG, JPG, MP3, M4A, WAV, OGG or MP4.'},400);
  const id=crypto.randomUUID()+'.'+ext;await b.put('media/'+id,await f.arrayBuffer(),{httpMetadata:{contentType:f.type}});return json({url:'/api/studio/media/'+id});
  }
- const text=await req.text();if(text.length>200000)return json({error:'Design is too large'},413);const data=JSON.parse(text);
+ const text=await req.text();if(text.length>1000000)return json({error:'Design is too large'},413);const data=JSON.parse(text);
  if(p[0]==='save'){if(!validCard(data.card))return json({error:'Invalid design'},400);const c={...data.card,updated:Date.now()};await b.put('drafts/'+c.id,JSON.stringify(c));return json({saved:true,updated:c.updated});}
- if(p[0]==='share'){if(!validCard(data.card))return json({error:'Invalid design'},400);const token=crypto.randomUUID();const {kind,title,gift,music,shape,bg,panel,accent,ink,items}=data.card;await b.put('shared/'+token,JSON.stringify({id:token,kind,title,gift,music,shape,bg,panel,accent,ink,items}));return json({url:new URL('/g/'+token,req.url).href,token});}
+ if(p[0]==='share'){if(!validCard(data.card))return json({error:'Invalid design'},400);const token=crypto.randomUUID();const {version,legacyChrome,overlay,overlaySpeed,overlayAmount,ambient,backgroundImage,kind,title,gift,music,shape,bg,panel,accent,ink,items}=data.card;await b.put('shared/'+token,JSON.stringify({id:token,version,legacyChrome,overlay,overlaySpeed,overlayAmount,ambient,backgroundImage,kind,title,gift,music,shape,bg,panel,accent,ink,items}));return json({url:new URL('/g/'+token,req.url).href,token});}
  if(p[0]==='revoke'){if(!/^[a-f0-9-]{36}$/.test(data.token||''))return json({error:'Invalid link'},400);await b.delete('shared/'+data.token);return json({revoked:true});}
  if(p[0]==='delete'){if(!/^[-a-zA-Z0-9]{1,80}$/.test(data.id||''))return json({error:'Invalid design'},400);await b.delete('drafts/'+data.id);return json({deleted:true});}
  return json({error:'Not found'},404);

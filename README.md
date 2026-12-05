@@ -21,10 +21,22 @@ The original `nikki0radz/Merry_Christmas` GitHub repository is retained as the u
 ## Checks
 
 - `node --check public/studio.js`
-- `node --test tests/studio.test.mjs`
+- `node --test tests/*.test.mjs`
 - `node node_modules/typescript/bin/tsc --noEmit`
 - `npm run build`
 
 Tests cover owner-only drafts, cross-origin write rejection, immutable individual shares, private metadata removal, revocation, input validation and unsupported media rejection. Browser QA covers all three flows, text and colour editing, transparent sticker selection, moving and locking. Real Android multi-touch and audio playback with Nicole’s chosen songs require testing on her phone.
 
 The dancers from Jonathan’s celebration are reused with their existing transparency. Sticker provenance is in `public/stickers/credits.json`. Animated WebP is supported alongside GIF; poker chips and cards are browser animations with transparent backgrounds.
+
+## Canvas editor
+
+Editing opens an edge-to-edge workspace with a small Save / Exit strip, a fixed 400 × 680 design canvas and a contextual dock. The app requests native full-screen mode on entry where the browser permits it; the expand icon can also toggle it. Page scrolling is disabled in the editor. Two-finger gestures zoom and pan the canvas; item handles resize or rotate objects. Zoom never changes saved coordinates. The hand tool pans with one finger. Tap 100% to fit again.
+
+Multi-select supports align-to-page or align-to-selection, and equal horizontal or vertical gaps. Snap-to-grid is a movement preference: enabling it never moves stationary objects. Original designs migrate on opening, keeping their text and sticker positions; the former fixed glow box, decoration and effect controls become editable objects.
+
+The Insert menu adds text, transparent GIFs and stickers, sixteen shapes, eight photo frames, or nine kinds of effect button. The gallery includes 39 additional transparent animated GIPHY stickers saved locally for reliable playback, plus the original dancers and illustrated animated stickers. Creator links and provenance are in `public/stickers/gallery.json` and `credits.json`. The font picker provides 30 visual font previews and ten WordArt styles.
+
+Buttons support glass, glossy, neon, metal and soft styles; five icon treatments; and circle, rounded, heart or hexagon shapes. Each effect stores its own origin, palette, density, size and speed. Effects include confetti, fireworks, sparkles, balloons, iridescent bubbles, glitter, streamers, snow and music. Balloon timing and drift follow Jonathan’s care-portal animation. Discrete origins support individual corners, both top or bottom corners, all four corners and the button position. Background overlays include disco lights, glow, sparkles, snow, bubbles, glitter and a slow pulse. Reduced-motion preferences reduce animated effects.
+
+`public/design-core.js` owns the design model, migration and geometry; `design-render.js` is shared by editor and recipients; `mobile-editor.js` implements the workspace; and `celebration-effects.js` implements the common effect engine.

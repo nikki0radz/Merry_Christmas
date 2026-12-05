@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeDesign,makeItem,makeButton,alignItems,distributeItems,snapPosition,replaceSticker,itemBounds,originPoints,WIDTH,HEIGHT} from '../public/design-core.js';
+const sample=()=>({id:'birthday',kind:'birthday',title:'Birthday',bg:'#ffeeee',panel:'#ffffff',accent:'#cc88aa',ink:'#441133',shape:'ticket',gift:true,music:'',items:[makeItem('text',{text:'Happy birthday',x:40,y:210,w:320,h:50})]});
+test('migrates old designs without losing text or moving existing elements',()=>{const c=sample(),before=structuredClone(c.items[0]);normalizeDesign(c);assert.equal(c.version,2);assert.equal(c.items.filter(i=>i.type==='button').length,4);assert.deepEqual(c.items.find(i=>i.id===before.id).x,before.x);const count=c.items.length;normalizeDesign(c);assert.equal(c.items.length,count);});
+test('aligns differently sized text and stickers to the same page centre',()=>{const items=[makeItem('text',{x:30,w:250}),makeItem('sticker',{x:10,w:80}),makeItem('text',{x:60,w:300})];alignItems(items,'center');items.forEach(i=>assert.equal(i.x+i.w/2,WIDTH/2));});
+test('distribution uses equal gaps rather than equal centres',()=>{const items=[makeItem('shape',{x:0,w:20}),makeItem('shape',{x:52,w:40}),makeItem('shape',{x:150,w:50})];distributeItems(items,'x');const [a,b,c]=items.map(itemBounds);assert.equal(b.x-a.x-a.w,c.x-b.x-b.w);assert.equal(a.x,0);assert.equal(c.x+c.w,200);});
+test('alignment skips locked objects',()=>{const locked=makeItem('sticker',{x:17,y:23,locked:true}),free=makeItem('text',{x:25});alignItems([locked,free],'bottom');assert.equal(locked.y,23);assert.equal(free.y+free.h,HEIGHT);});
+test('snapping off preserves exact positions and toggling has no side effects',()=>{const item=makeItem('shape',{x:13.3,y:17.9});const before=structuredClone(item);assert.deepEqual(snapPosition(item.x,item.y,item.w,item.h,false),{x:13.3,y:17.9,guides:[]});assert.deepEqual(item,before);const result=snapPosition(item.x,item.y,item.w,item.h,true);assert.ok(result.x!==13.3||result.y!==17.9);assert.deepEqual(item,before);});
+test('replacing a GIF retains its centre, width, rotation and layer ID',()=>{const i=makeItem('sticker',{x:42,y:80,w:100,h:50,rotation:24,src:'/old.png'}),cx=i.x+i.w/2,cy=i.y+i.h/2,id=i.id;replaceSticker(i,'gnome');assert.equal(i.id,id);assert.equal(i.w,100);assert.equal(i.rotation,24);assert.equal(i.x+i.w/2,cx);assert.equal(i.y+i.h/2,cy);assert.equal(i.src,undefined);});
+test('effect origins support every requested corner combination',()=>{assert.equal(originPoints('all').length,4);assert.equal(originPoints('top-both').length,2);assert.equal(originPoints('bottom-both').length,2);assert.equal(originPoints('top-left')[0].y,12);assert.equal(originPoints('bottom-right')[0].x,WIDTH-8);});
+test('each new celebration button has independent output settings',()=>{const a=makeButton('snow'),b=makeButton('snow');a.effectOptions.colors[0]='#ffffff';a.effectOptions.amount=180;assert.equal(b.effectOptions.amount,75);assert.notEqual(a.effectOptions.colors,b.effectOptions.colors);});
+import {MobileEditor} from '../public/mobile-editor.js';
+import {frameSVG} from '../public/design-core.js';
+test('two-finger canvas zoom changes only the view, never item coordinates or size',()=>{
+ const listeners=new Map(),editor=Object.create(MobileEditor.prototype),c=sample(),before=structuredClone(c.items);
+ editor.c=c;editor.ids=new Set();editor.multi=false;editor.panMode=false;editor.zoom=1;editor.pan={x:0,y:0};editor.pointers=new Map();editor.gesture=null;editor.history=[];editor.future=[];
+ editor.viewport={addEventListener:(type,fn)=>listeners.set(type,fn),setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:400,height:680})};
+ editor.stage={getBoundingClientRect:()=>({left:0,top:0,width:400,height:680})};editor.choose=()=>{};editor.updateView=()=>{};
+ const event=(id,x,y)=>({pointerId:id,clientX:x,clientY:y,pointerType:'touch',button:0,target:{closest:()=>null},preventDefault(){}});
+ editor.bindGestures();listeners.get('pointerdown')(event(1,100,100));listeners.get('pointerdown')(event(2,200,200));listeners.get('pointermove')(event(2,300,300));
+ assert.equal(editor.zoom,2);assert.deepEqual(editor.c.items,before);
+});
+test('photo frames use the frame aspect ratio for crop rather than stretching a square image',()=>{
+ const svg=frameSVG(makeItem('frame',{shape:'heart',w:300,h:160,src:'/stickers/present.webp',photoZoom:1.5}));assert.match(svg,/viewBox="0 0 300 160"/);assert.match(svg,/width="300" height="160" preserveAspectRatio="xMidYMid slice"/);assert.match(svg,/clip-path="url\(#clip-/);
+});
