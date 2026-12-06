@@ -1,1 +1,35 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=https://little-ta-da.nikki0radz.chatgpt.site/"><title>Little Ta-Da</title><style>body{background:#1b1425;color:#f8e8f7;font:20px system-ui;text-align:center;padding:15vh 24px}a{color:#edb8d6}</style></head><body><h1>Little Ta-Da ✦</h1><p>Your celebration studio has a new home.</p><a href="https://little-ta-da.nikki0radz.chatgpt.site/">Open Little Ta-Da</a></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1425">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>A little surprise for you</title>
+<style>
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#1b1425;color:#f8e8f7;font:17px system-ui,sans-serif}body{height:100dvh}iframe{display:block;position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0}#status{height:100%;display:grid;place-content:center;text-align:center;padding:0 24px;box-sizing:border-box}#status p{margin:8px 0;color:#d6bddb}a{color:#edb8d6}
+</style>
+</head>
+<body>
+<div id="status" role="status"><p>A little surprise is on its way…</p></div>
+<script>
+(()=>{
+ const SITE='https://little-ta-da.nikki0radz.chatgpt.site',params=new URLSearchParams(location.search),gift=params.get('gift'),nonce=params.get('preview'),demo=params.get('demo'),token=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v),status=document.getElementById('status');
+ if(!gift&&!nonce&&!demo){location.replace(SITE+'/');return;}
+ if([gift,nonce,demo].filter(Boolean).length!==1||gift&&!token(gift)||nonce&&!token(nonce)||demo&&!['birthday','christmas','newyear'].includes(demo)){status.textContent='This celebration link is incomplete.';return;}
+ const frame=document.createElement('iframe');frame.title='A little celebration for you';frame.allow='autoplay; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';let ready=false,payload=null;
+ const forward=()=>{if(ready&&payload){frame.contentWindow.postMessage(payload,SITE);payload=null;}};
+ window.addEventListener('message',event=>{
+  if(event.source===frame.contentWindow&&event.origin===SITE){
+   if(event.data?.type==='tada-viewer-loaded'){status.remove();if(typeof event.data.title==='string')document.title=event.data.title;}
+   if(event.data?.type==='tada-preview-ready'&&event.data.nonce===nonce){ready=true;if(window.opener)window.opener.postMessage({type:'tada-preview-ready',nonce},SITE);else{status.textContent='Open this preview from your studio.';}forward();}
+   if(event.data?.type==='tada-preview-close'&&event.data.nonce===nonce)window.close();
+  }
+  if(nonce&&event.source===window.opener&&event.origin===SITE&&event.data?.type==='tada-preview-design'&&event.data.nonce===nonce){payload=event.data;forward();}
+ });
+ const source=new URL('/canvas.html',SITE);source.searchParams.set('viewer','external');if(gift)source.searchParams.set('gift',gift);else if(nonce)source.searchParams.set('externalPreview',nonce);else source.searchParams.set('demo',demo);frame.src=source.href;document.body.append(frame);
+})();
+</script>
+</body>
+</html>
